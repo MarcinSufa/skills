@@ -34,10 +34,11 @@ Read the roster file the user's CLAUDE.md points to (the same file `risk-code-re
 | --- | --- |
 | solo | the worker implements in one worktree; the reviewer reviews |
 | fan-out | the conductor splits the task into independent parts, one worker per worktree in parallel, then merges in order (rules below) |
+| variants | 2 or 3 workers run the same task in separate git worktrees; the operator picks one; never auto-merged (rules below) |
 | consensus | stage 2 puts each open design decision to three models and the conductor decides (rules below); stage 3 then builds as solo |
 | review | the task is a PR or branch: skip stages 2 to 4 and the verify part of stage 5; stage 5's `risk-code-review` is the one review |
 
-A task can override the default: `@start --fan-out <task>`, `@start --consensus <task>`, `@start --review <PR# or branch>`. Any strategy also takes `--retry <stage>:<N>` and `--budget <USD>` (rules below). `--delusional` and `--no-delusional` combine with any of them and only switch stage 1's delusional step.
+A task can override the default: `@start --fan-out <task>`, `@start --consensus <task>`, `@start --review <PR# or branch>`, `@start --variants 2|3 <task>`. Any strategy also takes `--retry <stage>:<N>` and `--budget <USD>` (rules below). `--delusional` and `--no-delusional` combine with any of them and only switch stage 1's delusional step.
 
 **Fan-out rules.** Parallel workers multiply token use, and they only pay off when the parts do not depend on each other.
 - Use it only when the task splits into 2 to 4 parts that touch disjoint files and need no result from each other. Otherwise say why and run solo.
@@ -54,7 +55,12 @@ A task can override the default: `@start --fan-out <task>`, `@start --consensus 
 - Every outcome, agreed or split, gets a decision record: the question, each model and vendor with its first answer, any revision, the decision and each dissent.
 - Consensus is for design decisions that are costly to reverse. A question a test or a probe can answer is answered by running it.
 
-**Cost.** Fan-out and consensus with a per-token model are a paid batch run: before dispatch, state the number of legs (models times rounds, or parts) and the estimated cost (legs times brief and expected answer size in tokens, in money when the price is known), and wait for the user's ok.
+**Variants rules.** `--variants 2|3` is chosen per task only, never saved as the default strategy, and N has no default: no flag, no variants.
+- Open N separate git worktrees, one branch each, and run the same task in each.
+- Show the diffs side by side and wait for the operator to pick one; never auto-merge. A judge or reviewer verdict is a recommendation only. Leave the unpicked worktrees for the operator to remove.
+- The variants are parallel legs for the run state: `check --legs <N>` before the stage, one `book` per variant after it.
+
+**Cost.** Fan-out, consensus and variants with a per-token model are a paid batch run: before dispatch, state the number of legs (models times rounds, or parts) and the estimated cost (legs times brief and expected answer size in tokens, in money when the price is known), and wait for the user's ok.
 
 **Retry and budget.** Every run keeps one run-state file, with or without these flags (fast path included; the hand-off shows its `status`), outside the tree: `node <this skill>/scripts/run-state.mjs <command> --state "$(git rev-parse --git-common-dir)/start/<task-slug>.json"`. Right after stage 0, `init --task <task>` with `--budget <USD>` only when `--budget` or the roster's `Default budget:` line gives one (never invent an amount) and `--retry` (from `--retry <stage>:<N>`, default `implement:2`, `off` to disable). A state file that exists is continued, never restarted; a changed policy is refused.
 - Before each stage and each retry round: `check --stage <s>` (`--estimate <USD>` per leg when you know better than the last round; `--legs <n>` for parallel workers or panel voices). Exit 3: stop before the stage, say what was spent, the ceiling and the resume line `run-state.mjs resume --state <file> --budget <higher USD>`; only the user raises a ceiling. Each headless `claude -p` leg gets `--max-budget-usd <perLegCapUsd>` from the check.
@@ -71,6 +77,6 @@ A task can override the default: `@start --fan-out <task>`, `@start --consensus 
 5. **Verify and review.** `superpowers:verification-before-completion` [run the build and tests and show their output] before claiming done. UI change: a committed e2e spec and a before/after film. Stubs of external APIs copy real recorded responses, redacted. A "known limit" or "needs backend" is reported only with a probe of the provider's alternative endpoints and its numbers; otherwise it is an open bug. A changed file the project's flag catalog lists as a reader of a flag or config setting: run `flag-matrix` [list each flag value and check the change under it by hand, or say it was not checked]. Work back from QA: a bug fix also fixes the harness that let it through. Then `risk-code-review` on the final tree with the team's reviewer [without the skill: the roster's tier table, if it has one, sets the depth; otherwise a fresh subagent and the team's reviewer each review the diff against the ticket; the hand-off lists their findings]: tier, door, P0 / Proof, fix rounds and the PR body section live there.
 6. **Lessons.** `promote-lessons` [nothing to run] runs as a periodic curation pass, not per task; at hand-off, name any correction the user gave during the run so the queue holds it.
 
-Stops that stay: approval of a delusional rewrite when stage 1 proposes one, the stage 0 and stage 2 answers when those stages ask, acceptance of a stage 2 design doc, a cost gate before any paid batch run, a budget or retry stop from the run state, approval to commit or push.
+Stops that stay: approval of a delusional rewrite when stage 1 proposes one, the stage 0 and stage 2 answers when those stages ask, acceptance of a stage 2 design doc, a cost gate before any paid batch run, a variant choice, a budget or retry stop from the run state, approval to commit or push.
 
-Fast path: a trivial single-file edit (under ~30 lines) skips stage 2 and stage 3's `conduct`, so conduct's never-implement rule does not apply: the driving session writes it directly. A task run with `--consensus` or `--fan-out`, or an architectural task (stage 2), never takes the fast path. Stage 5 still runs.
+Fast path: a trivial single-file edit (under ~30 lines) skips stage 2 and stage 3's `conduct`, so conduct's never-implement rule does not apply: the driving session writes it directly. A task run with `--consensus`, `--fan-out` or `--variants`, or an architectural task (stage 2), never takes the fast path. Stage 5 still runs.
