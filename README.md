@@ -19,7 +19,7 @@ Agent skills for Claude Code (they also work in other agents that read `SKILL.md
 
 | Skill | What it does | Upstream |
 | --- | --- | --- |
-| [start](skills/start/README.md) | `@start <task>` pipeline: sharpen, clarify, implement, gates, review, lessons | own |
+| [start](skills/start/README.md) | `@start <task>` pipeline: sharpen, clarify, implement, gates, review, lessons, with solo, fan-out (`--fan-out`), consensus (`--consensus`) and review (`--review`) strategies. A cost gate precedes fan-out or consensus; sharpen's delusional rewrite is opt-in (`--delusional` / `--no-delusional`). | own |
 | [system-design](skills/system-design/README.md) | Grills you one question at a time, writes a design doc, has another vendor review it, and waits for your acceptance; also interview practice | own; ideas from mattpocock, google, codeMaestro78, binodta (credited in its README) |
 | [worktree](skills/worktree/README.md) | Own git worktree per substantive task, with keep or remove rules | own |
 | [verify-env](skills/verify-env/README.md) | Read-only doctor for the host and session before a long run | own |
@@ -28,7 +28,7 @@ Agent skills for Claude Code (they also work in other agents that read `SKILL.md
 
 | Skill | What it does | Upstream |
 | --- | --- | --- |
-| [conduct](skills/conduct/README.md) | Multi-model orchestration: the driving session briefs and adjudicates, workers from several vendors implement and review | own |
+| [conduct](skills/conduct/README.md) | Multi-model orchestration: the driving session briefs and adjudicates, workers from several vendors implement and review. A team named by the caller in a brief, `start` or the roster file takes precedence over the routing table, but is still rejected if its reviewer shares the worker's vendor. A caller's decision record with answers from two vendors skips the Opinion stage for that question. | own |
 | [supply-chain-guard](skills/supply-chain-guard/README.md) | Release cooldown for package managers plus a hook that diffs what an install would add | own |
 | [bigfile-guard](skills/bigfile-guard/README.md) | Flags staged text files over about 5000 tokens that are new or grew, so agents can read files whole | own |
 | [i-have-adhd](skills/i-have-adhd/README.md) | Answers shaped for an ADHD reader: next action first, numbered steps, no filler | adapted from ayghri (MIT) |
@@ -47,6 +47,12 @@ Agent skills for Claude Code (they also work in other agents that read `SKILL.md
 | Skill | What it does | Upstream |
 | --- | --- | --- |
 | [promote-lessons](skills/promote-lessons/README.md) | Turns queued corrections into guard-hook rules and skill edits, each approved and tested | own |
+
+## Opt-in delusional rewrite in start
+
+The sharpen stage of `start` proposes it only when all three answers are yes: can the goal be "find ALL X"? Is there an unfakeable proof? Would "do some X" be easy to tick off without value? The user can force it with `--delusional`; `--no-delusional` turns it off.
+The [rewrite](skills/start/references/delusional.md) sets a ceiling goal (all X), proof per item, an honest ceiling, and end-to-end checks through the real CLI. The user approves it before use; it works standalone with any agent.
+Credit: the idea is from poteto ([post](https://x.com/poteto/status/2126754224843473374)) and Dan McAteer's [be-delusional skill](https://raw.githubusercontent.com/DannyMac180/skills/main/be-delusional/SKILL.md).
 
 ## Also recommended
 
@@ -76,6 +82,8 @@ cp -r skills/skills/risk-code-review ~/.claude/skills/
 ```
 
 Some skills also ship hooks or scripts; their README says how to turn them on. Nothing is enabled by copying.
+
+For prompt hooks, the shared helper `hooks/lib/is-real-user-prompt.mjs` (see [hooks/lib/README.md](hooks/lib/README.md)) tells whether a person typed the prompt and fails open. It skips side effects only on explicit non-user signals (`source`: `poll_event`, `sdk`, `system`, `loop_wakeup` or `schedule_wakeup`; non-empty `origin.kind` other than `composer` or `bridge`; `isMeta: true`); it never blocks or drops a prompt, and never reads prompt text. It is meant to be vendored (copied), not used as a skill.
 
 ## Tests
 
