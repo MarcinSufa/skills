@@ -44,7 +44,7 @@ flowchart TD
   Q --> S3
   SD --> S3
   S2 -- "neither" --> S3["<b>3 · Implement</b><br/>check nobody else is on it,<br/>worktree, worker + reviewer"]
-  S3 --> S4["<b>4 · Gates</b><br/>hooks block, never bypassed"]
+  S3 --> S4["<b>4 · Gates</b><br/>hooks block, never bypassed;<br/>red per rule: each rule<br/>broken once, a test goes red"]
   S4 --> S5["<b>5 · Verify + review</b><br/>evidence, e2e + film for UI,<br/>flag matrix, risk-code-review"]
   S5 --> S6(["<b>6 · Lessons</b><br/>corrections queued"])
 
@@ -59,13 +59,13 @@ flowchart TD
 - **1 · Sharpen.** Four answers: what a top expert would add, the rawest material they would start from, their tools beyond reasoning, and what outside the model shows the result is right. For a bug, each thing the reporter saw becomes an assertion with its expected value from the reporter's material, not from the code.
   Opt-in: for "find all X" tasks with an unfakeable proof (test audits, bug hunts, hardening, research), it also proposes a [delusional rewrite](references/delusional.md) (all X, proof per item, an honest ceiling, checks through the real CLI) and waits for your ok. `--delusional` or `--no-delusional` forces it on or off; features and refactors usually answer no and skip it.
 - **0 · Team and strategy** (right after sharpen's first output). Read once from the roster file your `CLAUDE.md` points to (the one `risk-code-review` reads). Missing: the skill checks which of `claude`, `codex`, `gemini`, `grok`, `cursor-agent` run, asks you to pick the conductor, worker, reviewer and default strategy, and writes a `## Team and strategy` table there. A task can override the strategy with `--fan-out`, `--consensus`, `--variants 2|3` or `--review`.
-- **2 · Clarify.** An architectural task (a new service or data model, a change across components, a decision costly to reverse) runs [`system-design`](../system-design/README.md) inside the task's worktree, created first so the doc ships on the implementation branch: questions one at a time, a reviewed design doc, and stage 3 waits until you accept it. Other open architecture or product questions, or scope growth, go into one coded questionnaire through the `grilling` skill. Nothing open: no question.
+- **2 · Clarify.** An architectural task (a new service or data model, a change across components, a decision costly to reverse) runs [`system-design`](../system-design/README.md) inside the task's worktree, created first so the doc ships on the implementation branch: questions one at a time, a reviewed design doc, and stage 3 waits until you accept it. Other open architecture or product questions, or scope growth, go into one coded questionnaire through the `grilling` skill. Nothing open: no question. Every task with written spec text also gets an ambiguity list (`A1`, `A2`), complete only after every spec operation is walked through every state: quoted text, readings, and the literal reading as default, taken without waiting when you are away and listed in the PR.
 - **3 · Implement.** First `git fetch`, then search every remote's commit messages, branch names and PRs for the ticket; someone else's work stops the run. Substantive work goes to `worktree` and `conduct` with your team: the worker writes, the conductor briefs and adjudicates, and the reviewer is never the worker's vendor. A trivial single-file edit is written directly.
-- **4 · Gates.** Hooks run on their own; a block is reported.
+- **4 · Gates.** Hooks run on their own; a block is reported. Then red per rule: each rule the spec, ticket or ambiguity list fixes gets a one-line defect injected and reverted, and the PR carries a `rule -> defect -> red test` table; a rule nobody saw red gets a test first.
 - **5 · Verify and review.** Verification before claiming done. A UI change gets a committed e2e spec and a before/after film. Stubs of external APIs copy recorded responses, redacted. Code that reads a config flag gets a flag x moment matrix. Then `risk-code-review` on the final tree.
 - **6 · Lessons.** `promote-lessons` runs as a periodic pass that turns queued corrections into rules and skill edits, not per task.
 
-**Fast path:** a trivial single-file edit (under about 30 lines) skips stages 2 and 3's orchestration, unless it is architectural; stage 5 still runs.
+**Fast path:** a trivial single-file edit (under about 30 lines) skips stages 2 and 3's orchestration, unless it is architectural; the ambiguity list, red per rule (when the task has spec rules) and stage 5 still run.
 
 ## Install
 
