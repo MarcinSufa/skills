@@ -323,3 +323,43 @@ test('parallel bookings on one state file all land', async () => {
   assert.equal(s.read().spent.length, 12);
   assert.equal(existsSync(`${s.state}.lock`), false);
 });
+
+function modelStream(dir, name, assistantModels, usageModels) {
+  const f = join(dir, `${name}.jsonl`);
+  const lines = [{ type: 'system', subtype: 'init', model: 'claimed-in-init' },
+    ...assistantModels.map((m) => ({ type: 'assistant', message: { model: m } })),
+    { type: 'result', session_id: name, total_cost_usd: 0.3, modelUsage: Object.fromEntries(usageModels.map((m) => [m, { outputTokens: 1 }])) }];
+  writeFileSync(f, lines.map((l) => JSON.stringify(l)).join('\n') + '\n');
+  return f;
+}
+
+test('book --stream keeps a model receipt from the stream, not from the claim', () => {
+  const s = fresh();
+  s.run('init', '--task', 't');
+  const r = s.run('book', '--stage', 'implement', '--leg', 'worker', '--model', 'opus', '--stream', modelStream(s.dir, 'w', ['claude-opus-5-5', '<synthetic>'], ['claude-opus-5-5', 'claude-haiku-5-5']));
+  assert.equal(r.code, 0);
+  assert.deepEqual(s.read().spent[0].models, ['claude-haiku-5-5', 'claude-opus-5-5']);
+  assert.equal(r.out.modelMismatch, false);
+});
+
+test('a claimed model the receipt does not show is a mismatch that status reports', () => {
+  const s = fresh();
+  s.run('init', '--task', 't');
+  const r = s.run('book', '--stage', 'verify', '--leg', 'reviewer', '--model', 'gpt-6-luna', '--stream', modelStream(s.dir, 'rv', ['claude-sonnet-5-5'], ['claude-sonnet-5-5']));
+  assert.equal(r.out.modelMismatch, true);
+  const st = s.run('status').out;
+  assert.deepEqual(st.modelMismatches, [{ leg: 'reviewer', stage: 'verify', claimed: 'gpt-6-luna', receipt: ['claude-sonnet-5-5'] }]);
+});
+
+test('book --receipt reads the model line of a codex exec log; a leg with no receipt is counted', () => {
+  const s = fresh();
+  s.run('init', '--task', 't');
+  const log = join(s.dir, 'codex.log');
+  writeFileSync(log, 'OpenAI Codex v0.200\n--------\nworkdir: /x\nmodel: gpt-6-luna\nprovider: openai\n--------\nuser\nreview\n');
+  s.run('book', '--stage', 'verify', '--leg', 'reviewer', '--unpriced', '--receipt', log, '--model', 'gpt-6-luna');
+  s.run('book', '--stage', 'verify', '--leg', 'panel', '--usd', '0.1');
+  assert.deepEqual(s.read().spent[0].models, ['gpt-6-luna']);
+  const st = s.run('status').out;
+  assert.deepEqual(st.modelMismatches, []);
+  assert.equal(st.legsWithoutReceipt, 1);
+});
