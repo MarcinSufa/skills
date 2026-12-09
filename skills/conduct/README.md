@@ -1,6 +1,6 @@
 # conduct
 
-**The driving session becomes a conductor: it writes the brief, gets the approach from two vendors, has a third party write a failing gate, routes every code change to a worker, and closes the slice only when a reviewer from another vendor has checked the exact diff.**
+**The driving session becomes a conductor: it writes the brief, gets the approach from two vendors, has a third party write a failing gate, routes every code change beyond a few-line fix to a worker, and closes the slice only when a reviewer from another vendor has checked the exact diff.**
 
 > Requires [`superpowers`](https://github.com/obra/superpowers) (obra/superpowers): its `subagent-driven-development` skill runs the Claude-family workers and `dispatching-parallel-agents` runs parallel ones. The other worker CLIs are optional, one per routing row: `codex` for the GPT legs, `grok` for the Grok and DeepSeek legs, Cursor for Composer. A row whose CLI is not installed is recast to a vendor you have. The routing table names the models this setup used; replace it with yours.
 
