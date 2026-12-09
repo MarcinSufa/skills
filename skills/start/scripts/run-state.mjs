@@ -93,6 +93,31 @@ function streamCost(file) {
   return [...lastPerSession.values()].reduce((sum, usd) => sum + toMicros(usd), 0);
 }
 
+// A receipt is what the provider's own output names, never what the agent says it ran.
+function streamModels(file) {
+  const models = new Set();
+  for (const line of readFileSync(file, 'utf8').split('\n')) {
+    let o; try { o = JSON.parse(line); } catch { continue; }
+    if (o?.type === 'assistant' && typeof o.message?.model === 'string') models.add(o.message.model);
+    if (o?.type === 'result' && o.modelUsage) Object.keys(o.modelUsage).forEach((m) => models.add(m));
+  }
+  models.delete('<synthetic>');
+  return [...models].sort();
+}
+
+// Only the header between codex exec's first two dash rules: a prompt or reply below it can say anything.
+function logModels(file) {
+  const parts = readFileSync(file, 'utf8').split(/^-{4,}$/m);
+  const header = parts.length >= 3 ? parts[1] : '';
+  return [...new Set([...header.matchAll(/^model: *(\S+)/gm)].map((m) => m[1]))].sort();
+}
+
+// A bare family word (opus) matches its token; a full id matches itself, or itself plus a date suffix.
+function receiptShows(models, claim) {
+  const family = /^[a-z]+$/.test(claim);
+  return models.some((m) => (family ? m.split('-').includes(claim) : [m, m.replace(/-\d{8}$/, '')].includes(claim)));
+}
+
 const commands = {
   init(o) {
     if (!o.task) fail('--task is required');
@@ -163,7 +188,10 @@ const commands = {
       micros = toMicros(est ?? 0);
       if (!(micros > 0) && state.policy.ceilingUsd !== null) fail('--unpriced needs an estimate above 0 under a ceiling (--estimate, or an earlier check of this stage)');
     }
-    state.spent.push({ stage: s, round: roundOf(state, s), leg: o.leg, ...(session ? { session } : {}), usd: toUsd(micros), unpriced: o.unpriced === true });
+    const models = o.stream !== undefined ? streamModels(o.stream) : o.receipt !== undefined ? logModels(o.receipt) : null;
+    const modelMismatch = Boolean(o.model && models?.length && !receiptShows(models, o.model));
+    state.spent.push({ stage: s, round: roundOf(state, s), leg: o.leg, ...(session ? { session } : {}), usd: toUsd(micros), unpriced: o.unpriced === true,
+      ...(models ? { models } : {}), ...(o.model ? { modelClaimed: o.model } : {}), ...(modelMismatch ? { modelMismatch } : {}) });
     const spent = spentMicros(state);
     const ceiling = state.policy.ceilingUsd === null ? null : toMicros(state.policy.ceilingUsd);
     const overCeiling = ceiling !== null && spent >= ceiling;
@@ -172,7 +200,7 @@ const commands = {
       state.next = { stage: s, round: roundOf(state, s), reason: 'over_ceiling', bookedLeg: o.leg, ...keptFeedback(state) };
     }
     save(o.state, state);
-    return { code: overCeiling ? 3 : 0, out: { bookedUsd: toUsd(micros), spentUsd: toUsd(spent), overCeiling } };
+    return { code: overCeiling ? 3 : 0, out: { bookedUsd: toUsd(micros), spentUsd: toUsd(spent), overCeiling, models, modelMismatch } };
   },
 
   fail(o, state) {
@@ -226,7 +254,9 @@ const commands = {
   status(_o, state) {
     const unpriced = state.spent.filter((e) => e.unpriced).reduce((sum, e) => sum + toMicros(e.usd), 0);
     const unknownCostLegs = state.spent.filter((e) => e.unpriced && toMicros(e.usd) === 0).length;
-    return { code: 0, out: { status: state.status, task: state.task, ceilingUsd: state.policy.ceilingUsd, spentUsd: toUsd(spentMicros(state)), unpricedUsd: toUsd(unpriced), unknownCostLegs, rounds: state.rounds, failures: state.failures.length, next: state.next } };
+    return { code: 0, out: { status: state.status, task: state.task, ceilingUsd: state.policy.ceilingUsd, spentUsd: toUsd(spentMicros(state)), unpricedUsd: toUsd(unpriced), unknownCostLegs,
+      modelMismatches: state.spent.filter((e) => e.modelMismatch).map((e) => ({ leg: e.leg, stage: e.stage, claimed: e.modelClaimed, receipt: e.models })),
+      legsWithoutReceipt: state.spent.filter((e) => !e.models?.length).length, rounds: state.rounds, failures: state.failures.length, next: state.next } };
   },
 };
 
@@ -239,7 +269,7 @@ function main(argv) {
       state: { type: 'string' }, task: { type: 'string' }, budget: { type: 'string' }, retry: { type: 'string' },
       stage: { type: 'string' }, estimate: { type: 'string' }, legs: { type: 'string' }, leg: { type: 'string' },
       usd: { type: 'string' }, stream: { type: 'string' }, 'running-total': { type: 'string' }, unpriced: { type: 'boolean' },
-      kind: { type: 'string' }, signature: { type: 'string' }, feedback: { type: 'string' }, session: { type: 'string' },
+      model: { type: 'string' }, receipt: { type: 'string' }, kind: { type: 'string' }, signature: { type: 'string' }, feedback: { type: 'string' }, session: { type: 'string' },
     },
   });
   if (!values.state) fail('--state <file> is required');
