@@ -8,7 +8,7 @@ const ROOT = process.env.SKILLS_ROOT || join(dirname(fileURLToPath(import.meta.u
 const skills = readdirSync(join(ROOT, 'skills'), { withFileTypes: true }).filter((d) => d.isDirectory()).map((d) => d.name);
 const DASHES = new RegExp('[\\u2013\\u2014]');
 const EXTERNAL = new Set(['git', 'claude', 'codex', 'node', 'npm', 'npx', 'gh', 'grep', 'curl', 'gemini', 'grok', 'cursor-agent']);
-const TEXT = new Set(['.md', '.mjs', '.js', '.cjs', '.json', '.sh', '.yml', '.yaml', '.html', '.txt', '.ps1']);
+const TEXT = new Set(['.md', '.mjs', '.js', '.cjs', '.json', '.jsonl', '.sh', '.yml', '.yaml', '.html', '.txt', '.ps1']);
 
 function walk(dir, out = []) {
   for (const e of readdirSync(dir, { withFileTypes: true })) {

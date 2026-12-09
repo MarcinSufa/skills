@@ -105,8 +105,16 @@ function streamModels(file) {
   return [...models].sort();
 }
 
+// Only the header between codex exec's first two dash rules: a prompt or reply below it can say anything.
 function logModels(file) {
-  return [...new Set([...readFileSync(file, 'utf8').matchAll(/^model: *(\S+)/gm)].map((m) => m[1]))].sort();
+  const [, header = ''] = readFileSync(file, 'utf8').split(/^-{4,}$/m);
+  return [...new Set([...header.matchAll(/^model: *(\S+)/gm)].map((m) => m[1]))].sort();
+}
+
+// A bare family word (opus) matches its token; a full id matches itself, or itself plus a date suffix.
+function receiptShows(models, claim) {
+  const family = /^[a-z]+$/.test(claim);
+  return models.some((m) => (family ? m.split('-').includes(claim) : m.replace(/-\d{8}$/, '') === claim));
 }
 
 const commands = {
@@ -180,7 +188,7 @@ const commands = {
       if (!(micros > 0) && state.policy.ceilingUsd !== null) fail('--unpriced needs an estimate above 0 under a ceiling (--estimate, or an earlier check of this stage)');
     }
     const models = o.stream !== undefined ? streamModels(o.stream) : o.receipt !== undefined ? logModels(o.receipt) : null;
-    const modelMismatch = Boolean(o.model && models && !models.some((m) => m.includes(o.model)));
+    const modelMismatch = Boolean(o.model && models?.length && !receiptShows(models, o.model));
     state.spent.push({ stage: s, round: roundOf(state, s), leg: o.leg, ...(session ? { session } : {}), usd: toUsd(micros), unpriced: o.unpriced === true,
       ...(models ? { models } : {}), ...(o.model ? { modelClaimed: o.model } : {}), ...(modelMismatch ? { modelMismatch } : {}) });
     const spent = spentMicros(state);

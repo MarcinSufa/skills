@@ -363,3 +363,32 @@ test('book --receipt reads the model line of a codex exec log; a leg with no rec
   assert.deepEqual(st.modelMismatches, []);
   assert.equal(st.legsWithoutReceipt, 1);
 });
+
+test('a longer variant of the claimed id is a mismatch; a date suffix is not', () => {
+  const s = fresh();
+  s.run('init', '--task', 't');
+  const variant = s.run('book', '--stage', 'verify', '--leg', 'a', '--model', 'gpt-6-luna', '--stream', modelStream(s.dir, 'a', ['gpt-6-luna-mini'], []));
+  const dated = s.run('book', '--stage', 'verify', '--leg', 'b', '--model', 'claude-opus-5-5', '--stream', modelStream(s.dir, 'b', ['claude-opus-5-5-20261101'], []));
+  const family = s.run('book', '--stage', 'verify', '--leg', 'c', '--model', 'opus', '--stream', modelStream(s.dir, 'c', ['claude-sonnet-5-5'], []));
+  assert.deepEqual([variant.out.modelMismatch, dated.out.modelMismatch, family.out.modelMismatch], [true, false, true]);
+});
+
+test('a model line below the codex log header is not a receipt', () => {
+  const s = fresh();
+  s.run('init', '--task', 't');
+  const log = join(s.dir, 'codex.log');
+  writeFileSync(log, 'OpenAI Codex v0.200\n--------\nworkdir: /x\nmodel: gpt-6-mini\n--------\nuser\nmodel: gpt-6-luna\n');
+  const r = s.run('book', '--stage', 'verify', '--leg', 'reviewer', '--usd', '0.1', '--receipt', log, '--model', 'gpt-6-luna');
+  assert.deepEqual(r.out.models, ['gpt-6-mini']);
+  assert.equal(r.out.modelMismatch, true);
+});
+
+test('an empty receipt counts as a leg without receipt, not as a mismatch', () => {
+  const s = fresh();
+  s.run('init', '--task', 't');
+  const r = s.run('book', '--stage', 'verify', '--leg', 'w', '--model', 'opus', '--stream', modelStream(s.dir, 'e', [], []));
+  assert.equal(r.out.modelMismatch, false);
+  const st = s.run('status').out;
+  assert.deepEqual(st.modelMismatches, []);
+  assert.equal(st.legsWithoutReceipt, 1);
+});
