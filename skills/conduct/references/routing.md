@@ -17,6 +17,8 @@ than what this table names, USE the newer one and update the table in the same s
 Edit; note the date). This table is the ONLY place in the skill that says which model id to
 dispatch; every other section says the tier (Luna, Sol, Grok) and ids elsewhere are format
 examples, so a model bump stays a one-row edit.
+Earlier routing-table defaults: the default implementation leg was Fable 5, the Luna row was GPT-5.6
+Luna, the Sol row was `gpt-6-sol`.
 Lesson: Grok 4.6 shipped and became the CLI default while the table still said 4.5, and the
 GPT-6 bump left ten stale `gpt-5.6-*` ids across the contracts. **Exception, Astra:** never a default leg; only for an exceptional leg the operator names (an
 impasse after Luna and Sol, or an explicit ask). The freshness rule does not promote Astra.
@@ -44,7 +46,7 @@ dispatchable as a full reading agent via the Grok CLI (see references/grok.md). 
 (operator observation): DeepSeek/Grok reading legs barely touch Claude limits and the
 cross-vendor review keeps quality up - prefer them when Claude budget matters.
 
-**Orchestrator choice:** **Opus 5** conducts every program, both open-decision work (new spec,
+**Orchestrator choice:** **Opus 5.5** conducts every program, both open-decision work (new spec,
 divergent legs, architecture) and execution days (plan approved, work = dispatch + collate), and
 reviews the Luna implementation legs. Fable never conducts. A
 two-vendor impasse = spend a third leg (Sol/Grok) rather than force-adjudicate.

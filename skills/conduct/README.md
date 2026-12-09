@@ -1,6 +1,6 @@
 # conduct
 
-**The driving session becomes a conductor: it writes the brief, gets the approach from two vendors, has a third party write a failing gate, routes every code change to a worker, and closes the slice only when a reviewer from another vendor has checked the exact diff.**
+**The driving session becomes a conductor: it writes the brief, gets the approach from two vendors, has a third party write a failing gate, routes every code change to a worker except a small fix (see the Iron Rule in SKILL.md), and closes the slice only when a reviewer from another vendor has checked the exact diff.**
 
 > Requires [`superpowers`](https://github.com/obra/superpowers) (obra/superpowers): its `subagent-driven-development` skill runs the Claude-family workers and `dispatching-parallel-agents` runs parallel ones. The other worker CLIs are optional, one per routing row: `codex` for the GPT legs, `grok` for the Grok and DeepSeek legs, Cursor for Composer. A row whose CLI is not installed is recast to a vendor you have. The routing table names the models this setup used; replace it with yours.
 
@@ -14,7 +14,7 @@
 | **Fires** | a coding task the session is tempted to implement itself, a spec decision that needs more than one vendor's view, a change that needs an independent review leg |
 | **Does** | brief, opinion from two vendors, fusion, gate, implement by a worker, cross-vendor review, adjudicate, close with a ledger row and a mechanical preflight |
 | **Needs** | `superpowers`, Node 22+, git; optional: `codex`, `grok`, a Cursor API key, a memory sink for decisions |
-| **Never** | edits product or test code from the driving session, lets the implementer's vendor write its own gate or review, merges (the operator does) |
+| **Never** | edits product or test code from the driving session (except the Iron Rule's small fix, which still gets a cross-vendor review), lets the implementer's vendor write its own gate or review, merges (the operator does) |
 
 ## Why
 
