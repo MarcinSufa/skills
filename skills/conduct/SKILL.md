@@ -92,7 +92,7 @@ worker as usual.
 **Allowed for the conductor:** read-only recon (Grep/Read/Glob) to write briefs; running the gate to
 read failures; writing task briefs, specs, plans; adjudicating reviews; git orchestration (worktrees,
 operator-authorized merges); synthesis and handoff. Everything else that touches code content, beyond the small-fix exception, is a worker.
-Sessions started with `CONDUCT_GUARD=enforce claude --settings "${CLAUDE_SKILL_DIR}/settings/conductor-settings.json"` enforce this
+Sessions started with `CONDUCT_GUARD=enforce CONDUCT_SKILL_DIR="${CLAUDE_SKILL_DIR}" claude --settings "${CLAUDE_SKILL_DIR}/settings/conductor-settings.json"` enforce this
 with a PreToolUse hook (`${CLAUDE_SKILL_DIR}/scripts/conductor-guard.mjs`): a blocked write means brief it and dispatch a worker, not retry it another way.
 
 **Flat dispatch.** The driving session dispatches every leg itself; a worker never dispatches legs of
