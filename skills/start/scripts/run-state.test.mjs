@@ -392,3 +392,14 @@ test('an empty receipt counts as a leg without receipt, not as a mismatch', () =
   assert.deepEqual(st.modelMismatches, []);
   assert.equal(st.legsWithoutReceipt, 1);
 });
+
+test('a dated id claimed exactly matches; a log with one dash rule has no header', () => {
+  const s = fresh();
+  s.run('init', '--task', 't');
+  const dated = s.run('book', '--stage', 'verify', '--leg', 'a', '--model', 'claude-opus-5-5-20261101', '--stream', modelStream(s.dir, 'd', ['claude-opus-5-5-20261101'], []));
+  assert.equal(dated.out.modelMismatch, false);
+  const log = join(s.dir, 'cut.log');
+  writeFileSync(log, 'OpenAI Codex v0.200\n--------\nworkdir: /x\nuser\nmodel: gpt-6-luna\n');
+  const cut = s.run('book', '--stage', 'verify', '--leg', 'b', '--usd', '0.1', '--receipt', log, '--model', 'gpt-6-luna');
+  assert.deepEqual(cut.out.models, []);
+});

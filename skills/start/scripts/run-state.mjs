@@ -107,14 +107,15 @@ function streamModels(file) {
 
 // Only the header between codex exec's first two dash rules: a prompt or reply below it can say anything.
 function logModels(file) {
-  const [, header = ''] = readFileSync(file, 'utf8').split(/^-{4,}$/m);
+  const parts = readFileSync(file, 'utf8').split(/^-{4,}$/m);
+  const header = parts.length >= 3 ? parts[1] : '';
   return [...new Set([...header.matchAll(/^model: *(\S+)/gm)].map((m) => m[1]))].sort();
 }
 
 // A bare family word (opus) matches its token; a full id matches itself, or itself plus a date suffix.
 function receiptShows(models, claim) {
   const family = /^[a-z]+$/.test(claim);
-  return models.some((m) => (family ? m.split('-').includes(claim) : m.replace(/-\d{8}$/, '') === claim));
+  return models.some((m) => (family ? m.split('-').includes(claim) : [m, m.replace(/-\d{8}$/, '')].includes(claim)));
 }
 
 const commands = {
