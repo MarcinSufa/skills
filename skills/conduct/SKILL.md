@@ -31,7 +31,7 @@ For independent parallel tasks, use superpowers:dispatching-parallel-agents (wor
 Read the full section for any rule you apply. Each entry names when it applies and where it lives.
 
 - **Brief.** Opening a slice, before any dispatch. (The loop step 1, references/loop.md)
-- **Iron Rule.** About to change product or test code. Route it to a worker. (The Iron Rule)
+- **Iron Rule.** About to change product or test code. Route it to a worker, except a small fix. (The Iron Rule)
 - **Flat dispatch.** Any dispatch or re-dispatch into a worktree. (The Iron Rule, Flat dispatch)
 - **Cross-vendor independence.** Picking a reviewer or a gate author. (Cross-vendor independence rule)
 - **Token hygiene.** Writing any worker leg's brief. (Token hygiene, references/token-hygiene.md)
@@ -55,11 +55,18 @@ if none changed a choice, write "no rule changed a choice".
 ## The Iron Rule
 
 **The conductor never implements.** The driving session issues no `Edit`/`Write` to product or test
-code; it routes the change to a worker. This holds even when the task is trivial, mechanical,
+code; it routes the change to a worker. Outside the small-fix exception below, this holds even when the task is trivial, mechanical,
 tightly coupled, or "faster to just do."
 
 **Violating the letter of this rule is violating the spirit of it.** Doing "just the easy files"
 yourself and delegating only the hard part is the exact failure this rule forbids.
+
+**Small-fix exception.** A fix of a few lines (about 10 changed lines in one or two files, closing a
+review finding or a gate failure, no behaviour the brief does not already name) may be written by the
+conductor directly. Name the conductor's model in the ledger's `worker` cell, so the change still gets
+its cross-vendor review leg (codex for a Claude conductor) on the resulting diff before merge. Anything
+bigger goes to a worker. Where the conductor guard runs in `enforce` mode, a blocked write goes to a
+worker as usual.
 
 | Rationalization (seen in the wild) | Reality |
 |---|---|
@@ -86,7 +93,7 @@ yourself and delegating only the hard part is the exact failure this rule forbid
 read failures; writing task briefs, specs, plans; adjudicating reviews; git orchestration (worktrees,
 operator-authorized merges); synthesis and handoff. Everything that touches code content is a worker.
 Sessions started with `claude --settings "${CLAUDE_SKILL_DIR}/settings/conductor-settings.json"` enforce this
-with a PreToolUse hook (`scripts/conductor-guard.mjs`): a blocked write means brief it and dispatch a worker, not retry it another way.
+with a PreToolUse hook (`${CLAUDE_SKILL_DIR}/scripts/conductor-guard.mjs`): a blocked write means brief it and dispatch a worker, not retry it another way.
 
 **Flat dispatch.** The driving session dispatches every leg itself; a worker never dispatches legs of
 its own. The harness can force a subagent to hand back while its background legs keep writing, and
@@ -120,7 +127,7 @@ This is the single home for the rule; other sections point back here instead of 
 
 **bulk-read:** never Read a big file (~350+ lines, any PDF) into the driving session; use `scripts/bulk-read.mjs`.
 
-Apply on every worker leg, in order. Measurements and full rules: references/token-hygiene.md.
+Items 1-5 apply to every worker leg, in order; bulk-read binds the driving session. Measurements and full rules: references/token-hygiene.md.
 
 ## Routing table (v1)
 
@@ -131,12 +138,12 @@ A decision record handed in by the caller skips the Opinion stage for the questi
 | Task class | Worker | Transport |
 |---|---|---|
 | Orchestration: specs, briefs, dispatch, adjudication, fix triage, synthesis | **You (the conductor)** | the driving session |
-| DEFAULT implementation legs (approved plan, clear brief) | **GPT-6 Luna** (was Fable 5) | same transport as the Luna row below; the conductor (Opus) reviews |
-| Hard TDD, multi-step slices, fuzzy briefs; per-task (spec + quality) reviews | **Sonnet 5** | Agent tool, `model: sonnet` |
-| Adversarial / whole-branch reviews; hard debugging; huge-context diffs | **Opus 5** | Agent tool, `model: opus` |
-| Trivial mechanical fixups, bulk renames, doc syncs | **Haiku 4.5** | Agent tool, `model: haiku` |
-| DEFAULT cross-vendor leg: per-slice review, second opinions, race judging, GPT-side implementation, high-volume/mechanical | **GPT-6 Luna** (`gpt-6-luna`, 2026-09-22; was GPT-5.6 Luna) | `codex exec -m gpt-6-luna` headless in the task worktree (also via the `/codex` skill where installed); per-token API variant `codex exec -p luna-api` with selectable reasoning effort, only where that profile is configured (see references/codex.md) |
-| Decision-grade GPT ONLY: plan/spec review before approval; adversarial/whole-branch review before merge; hard debug after a failed Luna/Sonnet leg; diff too big to fit twice | **GPT-6.1 Sol** (`gpt-6.1-sol`, dispatch verified 2026-10-29 with codex-cli 0.159.2; was `gpt-6-sol`) | `codex exec -m gpt-6.1-sol` headless in the task worktree |
+| DEFAULT implementation legs (approved plan, clear brief) | **GPT-6 Luna** | same transport as the Luna row below; the conductor (Opus) reviews |
+| Hard TDD, multi-step slices, fuzzy briefs; per-task (spec + quality) reviews | **Sonnet 5.5** | Agent tool, `model: sonnet` |
+| Adversarial / whole-branch reviews; hard debugging; huge-context diffs | **Opus 5.5** | Agent tool, `model: opus` |
+| Trivial mechanical fixups, bulk renames, doc syncs | **Haiku 5.5** | Agent tool, `model: haiku` |
+| DEFAULT cross-vendor leg: per-slice review, second opinions, race judging, GPT-side implementation, high-volume/mechanical | **GPT-6 Luna** (`gpt-6-luna`, 2026-09-22) | `codex exec -m gpt-6-luna` headless in the task worktree (an implementation leg adds the write flags in references/codex.md; also via the `/codex` skill where installed); per-token API variant `codex exec -p luna-api` with selectable reasoning effort, only where that profile is configured (see references/codex.md) |
+| Decision-grade GPT ONLY: plan/spec review before approval; adversarial/whole-branch review before merge; hard debug after a failed Luna/Sonnet leg; diff too big to fit twice | **GPT-6.1 Sol** (`gpt-6.1-sol`, dispatch verified 2026-10-29 with codex-cli 0.159.2) | `codex exec -m gpt-6.1-sol` headless in the task worktree |
 | Cross-vendor review: spec-vs-evidence challenge leg; TDD implementation legs (Opus-tier quality, subscription-flat cost) | **Grok 4.7** (`grok-4.7`, CLI default 2026-09-23) | `grok` headless in the task worktree (`grok.exe` on Windows): read-only sandbox for reviews, `--permission-mode bypassPermissions` for implementation (`acceptEdits` silently writes nothing; see references/grok.md) |
 | Third-vendor PR review | **Composer 2.5** | **Cursor GitHub App** auto-review on push (subscription-absorbed; login `cursor[bot]`), once installed on the repo |
 | Third-vendor pre-PR spec review / select tasks | **Composer 2.5** | **Cursor Background Agents API** when `CURSOR_API_KEY` is set (usage-billed ~$0.50-2/task); else manual paste-back (see references/composer.md) |

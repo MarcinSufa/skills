@@ -48,6 +48,14 @@ Read this before dispatching a Luna or Sol leg (`codex exec`), for either implem
   esbuild-wasm is pinned to 0.27.3, so bump it in that folder if a repo's vite ships another esbuild.
   Windows only: on a Linux host (codex 0.156.1) plain `vitest run` passes inside
   `codex sandbox -P :workspace` with the default fork pool, so legs there need no wrapper.
+- **Implementation legs: writing and committing (verified 2026-12-09, codex-cli 0.159.2, Linux):**
+  `--sandbox read-only` writes nothing, so an implementation leg runs `--sandbox workspace-write`.
+  That sandbox keeps every `.git` directory read-only, in a linked worktree and in a plain checkout:
+  `git add` fails with `index.lock': Read-only file system`. `--add-dir` with only the git common dir
+  still fails in a worktree (the index lives in the worktree's own git dir). Pass both:
+  `--add-dir "$(git rev-parse --absolute-git-dir)" --add-dir "$(git rev-parse --path-format=absolute --git-common-dir)"`
+  (run in the worktree; in a plain checkout both name the same directory). Without them, tell the leg
+  not to commit and commit its tree yourself: git orchestration is the conductor's job.
 - Trusted for implementation legs, not just review (its adversarial review once found 4 FATAL +
   6 MAJOR findings that three Claude legs missed).
 - Its findings come back as **text for you to adjudicate**: one review leg, not gospel.
