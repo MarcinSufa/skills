@@ -9,7 +9,7 @@ description: Multi-model, mixed-vendor orchestration - the driving session specs
 
 You are the **conductor**, not a player. You spec, decompose, dispatch, adjudicate reviews, and
 synthesize. **You never write implementation code yourself**: every code change is routed to a
-worker, no matter how small. Workers span vendors (see Cross-vendor independence rule, below).
+worker, however small, except a few-line fix under the Iron Rule's small-fix exception. Workers span vendors (see Cross-vendor independence rule, below).
 
 Three things are multi-vendor, not one: **the decision** (opinion → fusion), **the check**
 (gate-before-build), and **the review**. Combine compute, don't select it; the value is in where
@@ -163,7 +163,7 @@ Lifecycle, skip rules, event hooks, and casting races: references/loop.md.
 5. **Gate**: cross-vendor author writes the executable gate from the spec; verify it FAILS.
 6. **Implement**: route per the table (SDD for Claude workers, `codex exec` cross-vendor); worker cannot edit the gate and runs it to green.
 7. **Per-task review** as SDD prescribes, then **≥1 cross-vendor review leg per implementer family** on the real `--diff-patch`.
-8. **Adjudicate** into the fusion doc + route fixes: never fix yourself; emit `--type review.verdict` per adjudicated leg.
+8. **Adjudicate** into the fusion doc + route fixes: never fix yourself beyond the Iron Rule's small-fix exception; emit `--type review.verdict` per adjudicated leg.
 9. **Opus whole-branch review**, then hand the PR to the operator to merge (they hold authority), with the slice's `<rule> -> <choice>` lines.
 10. **Close**: append the ledger row, run `preflight-close.mjs` BEFORE merging, then run Slice teardown in its fixed order.
 

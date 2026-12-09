@@ -5,7 +5,7 @@ description: "Use when the user types `@start <task>` (or `@start setup`). Runs 
 
 # @start pipeline
 
-The user types only `@start <task>`; every stage below starts itself. When a stage's rules say a skill applies and that skill is installed (it is in the session's skill list), load it with the Skill tool before the stage's first step (for example `Skill(conduct)` in stage 3 and `Skill(risk-code-review)` in stage 5) and follow what it loads, not a recollection of it. Only a skill that is not installed runs the fallback in brackets, and the hand-off names the skill that was missing.
+The user types only `@start <task>`; every stage below starts itself. When a stage's rules say a skill applies and that skill is installed (it is in the session's skill list), load it with the Skill tool at the point the stage names it, before acting on it (for example `Skill(conduct)` in stage 3 and `Skill(risk-code-review)` in stage 5) and follow what it loads, not a recollection of it. Only a skill that is not installed runs the fallback in brackets, and the hand-off names the skill that was missing.
 
 Order: stage 1's sharpen output comes first, before any tool call; stage 0 runs right after it, then stages 2 to 6.
 
