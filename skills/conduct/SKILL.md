@@ -70,7 +70,7 @@ worker as usual.
 
 | Rationalization (seen in the wild) | Reality |
 |---|---|
-| "It's a few small files; delegating is theater, overhead > the work." | The payoff isn't per-task speed; it's clean context + vendor-independent review + a repeatable pipeline. Route it. |
+| "It's a few small files; delegating is theater, overhead > the work." | The payoff isn't per-task speed; it's clean context + vendor-independent review + a repeatable pipeline. Beyond the small-fix exception, route it. |
 | "The work is sequential and coupled; subagents only help when parallel." | SDD dispatches coupled tasks sequentially to ONE worker in the slice worktree: coherent diff, no cross-contamination, and you keep the conductor role. Coupling is not a license to implement. |
 | "Parallel agents in one tree cross-contaminate commits." | True, so coupled work goes to one sequential worker (SDD), and genuinely-parallel work gets one worktree per worker (dispatching-parallel-agents). Neither is a reason to do it yourself. |
 | "I already hold the context; a subagent would just re-derive it." | Then put that context in the task brief. Briefing IS the conductor's job; it's not overhead, it's the work. |
@@ -93,7 +93,7 @@ worker as usual.
 read failures; writing task briefs, specs, plans; adjudicating reviews; git orchestration (worktrees,
 operator-authorized merges); synthesis and handoff. Everything else that touches code content, beyond the small-fix exception, is a worker.
 Sessions started with `CONDUCT_SKILL_DIR="${CLAUDE_SKILL_DIR}" claude --settings "${CLAUDE_SKILL_DIR}/settings/conductor-settings.json"`
-get a PreToolUse hook (`${CLAUDE_SKILL_DIR}/scripts/conductor-guard.mjs`); it blocks only with `CONDUCT_GUARD=enforce`
+get a PreToolUse hook (`${CLAUDE_SKILL_DIR}/scripts/conductor-guard.mjs`); it blocks only with `CONDUCT_GUARD=enforce` (or `on`)
 (the default shadow mode logs would-be blocks; review that log before enforcing, see README.md). A blocked write means brief it and dispatch a worker, not retry it another way.
 
 **Flat dispatch.** The driving session dispatches every leg itself; a worker never dispatches legs of
